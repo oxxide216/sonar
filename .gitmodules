@@ -1,0 +1,9 @@
+[submodule "libs/winx"]
+	path = libs/winx
+	url = https://github.com/oxxide216/winx
+[submodule "libs/glass"]
+	path = libs/glass
+	url = https://github.com/oxxide216/glass
+[submodule "libs/glui"]
+	path = libs/glui
+	url = https://github.com/oxxide216/glui
