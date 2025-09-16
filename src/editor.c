@@ -107,6 +107,8 @@ static void editor_execute_command(TextEditor *editor, GluiWStr command) {
 Action editor_process_event(TextEditor *editor, WinxEvent *event) {
    if (event->kind == WinxEventKindQuit) {
     return ActionQuit;
+  } else if (event->kind == WinxEventKindResize) {
+    glass_resize(event->as.resize.width, event->as.resize.height);
   } else if (event->kind == WinxEventKindKeyPress ||
              event->kind == WinxEventKindKeyHold) {
     WinxKeyCode key_code = event->as.key.key_code;
