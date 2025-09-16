@@ -114,11 +114,11 @@ Action editor_process_event(TextEditor *editor, WinxEvent *event) {
     if (key_code == WinxKeyCodeLeftControl) {
       editor->is_ctrl_pressed = true;
     } else if (key_code == WinxKeyCodeTab && editor->is_ctrl_pressed) {
+      event->was_processed = true;
+
+      editor->is_in_command_mode = !editor->is_in_command_mode;
+
       if (editor->glui_command_input) {
-        event->was_processed = true;
-
-        editor->is_in_command_mode = !editor->is_in_command_mode;
-
         editor->glui_command_input->lines.len = 0;
         DA_APPEND(editor->glui_command_input->lines, (GluiTextEditorLine) {0});
 
@@ -140,7 +140,6 @@ Action editor_process_event(TextEditor *editor, WinxEvent *event) {
 
         editor->glui_command_input->lines.len = 0;
         DA_APPEND(editor->glui_command_input->lines, (GluiTextEditorLine) {0});
-        editor->glui_command_input->lines.items[0] = (GluiTextEditorLine) {0};
 
         editor->glui_command_input->row = 0;
         editor->glui_command_input->col = 0;
