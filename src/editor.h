@@ -9,8 +9,9 @@ typedef struct {
   bool            is_in_command_mode;
   GluiWStr        command_prompt;
   GluiWStr        context;
+  char           *current_file_path;
   bool            is_ctrl_pressed;
-  char           *current_file_path;;
+  bool            is_uninitialized;
 } TextEditor;
 
 typedef enum {
@@ -18,7 +19,7 @@ typedef enum {
   ActionQuit,
 } Action;
 
-TextEditor editor_init(Glui *glui);
+TextEditor editor_init(Glui *glui, char *file_path);
 Action     editor_process_event(TextEditor *editor, WinxEvent *event);
 void       editor_render_ui(TextEditor *editor, Glui *glui);
 

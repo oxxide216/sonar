@@ -4,13 +4,18 @@
 #include "glui/glui.h"
 #include "editor.h"
 
-int main(void) {
+i32 main(i32 argc, char **argv) {
   Winx winx = winx_init();
   WinxWindow window = winx_init_window(&winx, STR_LIT("Sonar"), 800, 600,
                                        WinxGraphicsModeOpenGL, NULL);
   glass_init();
   Glui glui = glui_init(&window, "fonts/JetBrainsMono-Regular.ttf");
-  TextEditor editor = editor_init(&glui);
+
+  char *file_path = NULL;
+  if (argc > 1)
+    file_path = argv[1];
+
+  TextEditor editor = editor_init(&glui, file_path);
 
   bool is_running = true;
   while (is_running) {

@@ -13,9 +13,11 @@
 
 #define DEFAULT_COMMAND_PROMPT GLUI_WSTR(L"Command: ")
 
-TextEditor editor_init(Glui *glui) {
+TextEditor editor_init(Glui *glui, char *file_path) {
   TextEditor editor = {0};
   editor.command_prompt = DEFAULT_COMMAND_PROMPT;
+  editor.current_file_path = file_path;
+  editor.is_uninitialized = true;
 
   glui_get_style(glui, "root")->bg_color = (Vec4) {0};
   glui_get_style(glui, "main")->bg_color = MAIN_BG_COLOR;
@@ -112,11 +114,11 @@ Action editor_process_event(TextEditor *editor, WinxEvent *event) {
     if (key_code == WinxKeyCodeLeftControl) {
       editor->is_ctrl_pressed = true;
     } else if (key_code == WinxKeyCodeTab && editor->is_ctrl_pressed) {
-      event->was_processed = true;
-
-      editor->is_in_command_mode = !editor->is_in_command_mode;
-
       if (editor->glui_command_input) {
+        event->was_processed = true;
+
+        editor->is_in_command_mode = !editor->is_in_command_mode;
+
         editor->glui_command_input->lines.len = 0;
         DA_APPEND(editor->glui_command_input->lines, (GluiTextEditorLine) {0});
 
@@ -150,6 +152,7 @@ Action editor_process_event(TextEditor *editor, WinxEvent *event) {
             editor->is_ctrl_pressed == key_binding->ctrl) {
           event->was_processed = true;
           editor_execute_command(editor, key_binding->command);
+          break;
         }
       }
     }
@@ -180,4 +183,27 @@ void editor_render_ui(TextEditor *editor, Glui *glui) {
   }
 
   glui_end_list(glui);
+
+  if (editor->is_uninitialized) {
+    editor->is_uninitialized = false;
+
+    Str text = read_file(editor->current_file_path);
+    if (text.len == (u32) -1)
+      return;
+
+    editor->glui_editor->lines.len = 0;
+    DA_APPEND(editor->glui_editor->lines, (GluiTextEditorLine) {0});
+    GluiTextEditorLine *line = editor->glui_editor->lines.items;
+
+    for (u32 i = 0; i < text.len; ++i) {
+      if (text.ptr[i] == '\n') {
+        DA_APPEND(editor->glui_editor->lines, (GluiTextEditorLine) {0});
+        line = editor->glui_editor->lines.items +
+               editor->glui_editor->lines.len - 1;
+        continue;
+      }
+
+      DA_APPEND(*line, (GluiWChar) text.ptr[i]);
+    }
+  }
 }
