@@ -7,9 +7,10 @@ typedef struct {
   GluiTextEditor *glui_editor;
   GluiTextEditor *glui_command_input;
   bool            is_in_command_mode;
-  bool            is_ctrl_pressed;
-  char           *current_file_path;
   GluiWStr        command_prompt;
+  GluiWStr        context;
+  bool            is_ctrl_pressed;
+  char           *current_file_path;;
 } TextEditor;
 
 typedef enum {

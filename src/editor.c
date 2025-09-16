@@ -2,6 +2,7 @@
 #include "glass/math.h"
 #include "shl_log.h"
 #include "io.h"
+#include "config.h"
 
 #define MAIN_TEXT_SIZE  36.0
 #define CMD_TEXT_SIZE   32.0
@@ -10,9 +11,11 @@
 #define MAIN_BG_COLOR   vec4(0.1, 0.1, 0.1, 0.8)
 #define MAIN_FG_COLOR   vec4(0.5, 0.5, 0.7, 0.8)
 
+#define DEFAULT_COMMAND_PROMPT GLUI_WSTR(L"Command: ")
+
 TextEditor editor_init(Glui *glui) {
   TextEditor editor = {0};
-  editor.command_prompt = GLUI_WSTR(L"Command: ");
+  editor.command_prompt = DEFAULT_COMMAND_PROMPT;
 
   glui_get_style(glui, "root")->bg_color = (Vec4) {0};
   glui_get_style(glui, "main")->bg_color = MAIN_BG_COLOR;
@@ -32,9 +35,17 @@ static void editor_new(TextEditor *editor) {
   editor->current_file_path = NULL;
 }
 
-static void editor_open(TextEditor *editor, char *file_path) {
-  Str text = read_file(file_path);
-  if (text.len == 0)
+static void editor_open(TextEditor *editor, GluiWStr file_path) {
+  StringBuilder file_path_sb = {0};
+  for (u32 i = 0; i < file_path.len * sizeof(GluiWChar); ++i)
+    if (((char *) file_path.ptr)[i])
+      sb_push_char(&file_path_sb, ((char *) file_path.ptr)[i]);
+  sb_push_char(&file_path_sb, '\0');
+
+  editor->current_file_path = file_path_sb.buffer;
+
+  Str text = read_file(editor->current_file_path);
+  if (text.len == (u32) -1)
     return;
 
   editor->glui_editor->lines.len = 0;
@@ -54,7 +65,6 @@ static void editor_open(TextEditor *editor, char *file_path) {
 }
 
 static void editor_save(TextEditor *editor) {
-  editor->current_file_path = "text.txt";
   if (!editor->current_file_path)
     return;
 
@@ -77,12 +87,19 @@ static void editor_save(TextEditor *editor) {
 }
 
 static void editor_execute_command(TextEditor *editor, GluiWStr command) {
-  if (glui_wstr_eq(command, GLUI_WSTR(L"new")))
+  if (editor->context.len == 0 && glui_wstr_eq(command, GLUI_WSTR(L"new"))) {
     editor_new(editor);
-  else if (glui_wstr_eq(command, GLUI_WSTR(L"open")))
-    editor_open(editor, "test.txt");
-  else if (glui_wstr_eq(command, GLUI_WSTR(L"save")))
+  } else if (editor->context.len == 0 && glui_wstr_eq(command, GLUI_WSTR(L"open"))) {
+    editor->context = GLUI_WSTR(L"open");
+    editor->command_prompt = GLUI_WSTR(L"File:");
+    editor->is_in_command_mode = true;
+  } else if (editor->context.len == 0 && glui_wstr_eq(command, GLUI_WSTR(L"save"))) {
     editor_save(editor);
+  } else if (glui_wstr_eq(editor->context, GLUI_WSTR(L"open"))) {
+    editor_open(editor, command);
+    editor->context.len = 0;
+    editor->command_prompt = DEFAULT_COMMAND_PROMPT;
+  }
 }
 
 Action editor_process_event(TextEditor *editor, WinxEvent *event) {
@@ -108,10 +125,15 @@ Action editor_process_event(TextEditor *editor, WinxEvent *event) {
       }
     } else if (key_code == WinxKeyCodeEnter && editor->is_in_command_mode) {
       if (editor->glui_command_input) {
+        event->was_processed = true;
+
+        editor->is_in_command_mode = false;
+
         GluiWStr command = {
           editor->glui_command_input->lines.items[0].items,
           editor->glui_command_input->lines.items[0].len,
         };
+
         editor_execute_command(editor, command);
 
         editor->glui_command_input->lines.len = 0;
@@ -120,8 +142,15 @@ Action editor_process_event(TextEditor *editor, WinxEvent *event) {
 
         editor->glui_command_input->row = 0;
         editor->glui_command_input->col = 0;
-
-        editor->is_in_command_mode = false;
+      }
+    } else {
+      for (u32 i = 0; i < ARRAY_LEN(key_bindings); ++i) {
+        KeyBinding *key_binding = key_bindings + i;
+        if (event->as.key.key_code == key_binding->key_code &&
+            editor->is_ctrl_pressed == key_binding->ctrl) {
+          event->was_processed = true;
+          editor_execute_command(editor, key_binding->command);
+        }
       }
     }
   } else if (event->kind == WinxEventKindKeyRelease) {
