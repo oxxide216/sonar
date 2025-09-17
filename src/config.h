@@ -1,6 +1,8 @@
 #include "winx/winx.h"
 #include "glui/glui.h"
 
+#define SCROLL_SPEED 10.0
+
 typedef struct {
   WinxKeyCode key_code;
   bool        ctrl;

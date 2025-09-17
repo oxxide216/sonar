@@ -168,7 +168,8 @@ Action editor_process_event(TextEditor *editor, WinxEvent *event) {
 void editor_render_ui(TextEditor *editor, Glui *glui) {
   glui_begin_list(glui, GluiListKindVertical, vec2(5.0, 5.0), "main");
 
-  editor->glui_editor = glui_text_editor(glui, MAIN_TEXT_SIZE, "editor");
+  editor->glui_editor = glui_text_editor(glui, MAIN_TEXT_SIZE,
+                                         vec2(0.0, SCROLL_SPEED), "editor");
   editor->glui_editor->is_locked = editor->is_in_command_mode;
 
   if (editor->is_in_command_mode) {
@@ -177,7 +178,8 @@ void editor_render_ui(TextEditor *editor, Glui *glui) {
 
     glui_fixed_width(glui, CMD_PROMPT_SIZE);
     glui_text(glui, editor->command_prompt, false, "editor");
-    editor->glui_command_input = glui_text_editor(glui, CMD_TEXT_SIZE, "editor");
+    editor->glui_command_input = glui_text_editor(glui, CMD_TEXT_SIZE,
+                                                  vec2(0.0, 0.0), "editor");
     editor->glui_command_input->is_locked = !editor->is_in_command_mode;
 
     glui_end_list(glui);
